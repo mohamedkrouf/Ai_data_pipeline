@@ -5,7 +5,7 @@ runtime: bash
 
 # GitHub
 
-Collect GitHub repo data with the GitHub CLI, normalize it into CSV files, load it into Ghost Postgres, and verify the rows exist.
+Collect GitHub repo data with the GitHub CLI, normalize it into CSV files, load it into Neon Postgres, and verify the rows exist.
 
 
 ## Setup Environment
@@ -19,7 +19,6 @@ cd "$PARENT"
 
 ### Data Config
 ```bash
-export GHOST_NAME="remember-me"
 export RAW_DIR="raw/github"
 export TMP_DIR="/tmp/delacruz-github"
 
@@ -241,12 +240,10 @@ head "$TRENDING_CSV"
 ```
 
 
-## Ghost Database
+## Database
 
 ```bash
-export DB_ID=$(ghost list --json | jq -r --arg name "$GHOST_NAME" '.[] | select(.name == $name) | .id')
-export PG_HOST=$(ghost connect $DB_ID)
-echo "DB_ID: $DB_ID"
+export PG_HOST="${DATABASE_URL:?DATABASE_URL is not set}"
 ```
 
 ```bash

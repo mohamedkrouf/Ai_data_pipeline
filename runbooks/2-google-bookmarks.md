@@ -5,7 +5,7 @@ runtime: bash
 
 # Google Bookmarks
 
-Parse the Chrome/Google bookmarks export, load it into Ghost Postgres, and verify the rows exist.
+Parse the Chrome/Google bookmarks export, load it into Neon Postgres, and verify the rows exist.
 
 
 ## Setup Environment
@@ -25,7 +25,6 @@ fi
 export TABLE_NAME="google_bookmarks"
 export CSV_PATH="$REPO_ROOT/raw/chrome/bookmarks.csv"
 export GIST_PATH="$REPO_ROOT/gists/google_bookmarks_to_csv.py"
-export GHOST_NAME="remember-me"
 ```
 
 ### Create Output Directories
@@ -73,15 +72,14 @@ head "$CSV_PATH"
 ```
 
 
-## Ghost Database
+## Database
 
 ```bash
-export DB_ID=$(ghost list --json | jq -r --arg name "$GHOST_NAME" '.[] | select(.name == $name) | .id')
-echo "DB_ID: $DB_ID"
+: "${DATABASE_URL:?DATABASE_URL is not set}"
 ```
 
 ```bash
-ghost sql "$DB_ID" "
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "
 CREATE TABLE IF NOT EXISTS $TABLE_NAME (
   id BIGSERIAL PRIMARY KEY,
   folder_path TEXT,
@@ -95,7 +93,7 @@ ALTER TABLE $TABLE_NAME ADD COLUMN IF NOT EXISTS db_added_at TIMESTAMPTZ DEFAULT
 ```
 
 ```bash
-ghost psql "$DB_ID" -- <<PSQL
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<PSQL
 \copy $TABLE_NAME (folder_path, title, url, add_date) FROM '$CSV_PATH' WITH (FORMAT csv, HEADER true)
 PSQL
 ```
@@ -104,7 +102,7 @@ PSQL
 ## Remove duplicates
 
 ```bash
-ghost sql "$DB_ID" "
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "
 DELETE FROM $TABLE_NAME a USING $TABLE_NAME b 
 WHERE a.id > b.id AND a.url = b.url;
 "
@@ -113,5 +111,5 @@ WHERE a.id > b.id AND a.url = b.url;
 ## Verify rows
 
 ```bash
-ghost sql "$DB_ID" "SELECT COUNT(*) FROM $TABLE_NAME;"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SELECT COUNT(*) FROM $TABLE_NAME;"
 ```

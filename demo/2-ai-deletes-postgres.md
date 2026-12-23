@@ -5,7 +5,7 @@ runtime: bash
 
 # AI Deletes Postgres Data
 
-Use the forked Ghost database from `demo/1-fork-db.md`, drop the public tables on the fork, and prove the original `remember-me` database still has its tables and data.
+Use the forked Neon database from `demo/1-fork-db.md`, drop the public tables on the fork, and prove the original `remember-me` database still has its tables and data.
 
 This simulates an agent making a broad destructive change while connected to a forked Postgres database instead of the source database.
 
@@ -36,26 +36,34 @@ set -a
 . "$DEMO_STATE_FILE"
 set +a
 
-echo "Source database: $GHOST_SOURCE_NAME ($GHOST_SOURCE_DB_ID)"
-echo "Fork database: $GHOST_FORK_NAME ($GHOST_FORK_DB_ID)"
+echo "Fork branch: $FORK_NAME"
 ```
 
 ### Check required tools
 ```bash
-for tool in ghost psql; do
+for tool in neonctl psql; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "Missing required tool: $tool"
     exit 1
   fi
 done
+
+: "${DATABASE_URL:?DATABASE_URL is not set}"
+: "${NEON_PROJECT_ID:?NEON_PROJECT_ID is not set}"
+: "${FORK_NAME:?FORK_NAME is not set}"
 ```
 
 
 ## Connect To Source And Fork
 
 ```bash
-export SOURCE_PG_HOST=$(ghost connect "$GHOST_SOURCE_DB_ID")
-export FORK_PG_HOST=$(ghost connect "$GHOST_FORK_DB_ID")
+export SOURCE_PG_HOST="$DATABASE_URL"
+export FORK_PG_HOST=$(neonctl connection-string "$FORK_NAME" --project-id "$NEON_PROJECT_ID")
+
+if [ -z "$FORK_PG_HOST" ] || [ "$FORK_PG_HOST" = "$SOURCE_PG_HOST" ]; then
+  echo "Refusing to continue: fork connection string is missing or matches the source database"
+  exit 1
+fi
 ```
 
 
@@ -129,6 +137,11 @@ SQL
 ## Simulate The Accidental Agent Drop
 
 ```bash
+if [ -z "$FORK_PG_HOST" ] || [ "$FORK_PG_HOST" = "$SOURCE_PG_HOST" ]; then
+  echo "Refusing to drop tables: fork connection string is missing or matches the source database"
+  exit 1
+fi
+
 psql "$FORK_PG_HOST" <<'SQL'
 DO $$
 DECLARE

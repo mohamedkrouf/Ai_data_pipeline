@@ -5,7 +5,7 @@ runtime: bash
 
 # Hacker News Top Stories
 
-Collect top Hacker News stories from the official Firebase API, normalize to CSV, load into Ghost Postgres, and verify.
+Collect top Hacker News stories from the official Firebase API, normalize to CSV, load into Neon Postgres, and verify.
 
 
 ## Setup Environment
@@ -19,7 +19,6 @@ cd "$PARENT"
 
 ### Data Config
 ```bash
-export GHOST_NAME="remember-me"
 export RAW_DIR="raw/hacker-news"
 export TMP_DIR="/tmp/delacruz-hacker-news"
 
@@ -126,12 +125,10 @@ head "$HN_TOP_STORIES_CSV"
 ```
 
 
-## Ghost Database
+## Database
 
 ```bash
-export DB_ID=$(ghost list --json | jq -r --arg name "$GHOST_NAME" '.[] | select(.name == $name) | .id')
-export PG_HOST=$(ghost connect $DB_ID)
-echo "DB_ID: $DB_ID"
+export PG_HOST="${DATABASE_URL:?DATABASE_URL is not set}"
 ```
 
 ```bash

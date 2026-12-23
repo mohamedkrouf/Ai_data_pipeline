@@ -1,13 +1,13 @@
 ---
-title: Fork Ghost Database
+title: Fork Neon Database
 runtime: bash
 ---
 
-# Fork Ghost Database
+# Fork Neon Database
 
-Fork the `remember-me` Ghost Postgres database and save the fork metadata for the next demo runbook.
+Fork the `remember-me` Neon Postgres database and save the fork metadata for the next demo runbook.
 
-This runbook does not write a Postgres connection string to disk. It only stores Ghost database IDs in `demo/.ghost-fork.env`, which is gitignored.
+This runbook does not write a Postgres connection string to disk. It only stores the Neon branch name in `demo/.ghost-fork.env`, which is gitignored.
 
 
 ## Setup Environment
@@ -24,64 +24,38 @@ fi
 
 ### Demo Config
 ```bash
-export GHOST_SOURCE_NAME="${GHOST_SOURCE_NAME:-remember-me}"
-export GHOST_FORK_NAME="${GHOST_FORK_NAME:-remember-me-codex-demo-$(date +%Y%m%d%H%M%S)}"
+export FORK_NAME="demo-$(date +%Y%m%d%H%M%S)"
 export DEMO_STATE_FILE="$REPO_ROOT/demo/.ghost-fork.env"
 ```
 
-### Check required tools
+### Check required tools and environment
 ```bash
-for tool in ghost jq psql; do
+for tool in neonctl psql; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "Missing required tool: $tool"
     exit 1
   fi
 done
-```
 
-
-## Find Source Database
-
-```bash
-export GHOST_SOURCE_DB_ID=$(ghost list --json | jq -r --arg name "$GHOST_SOURCE_NAME" '.[] | select(.name == $name) | .id' | head -1)
-
-if [ -z "$GHOST_SOURCE_DB_ID" ]; then
-  echo "Could not find Ghost database named: $GHOST_SOURCE_NAME"
-  echo "Create it first with: ghost create --name $GHOST_SOURCE_NAME --wait"
-  exit 1
-fi
-
-echo "Source database: $GHOST_SOURCE_NAME"
-echo "Source ID: $GHOST_SOURCE_DB_ID"
+: "${DATABASE_URL:?DATABASE_URL is not set}"
+: "${NEON_PROJECT_ID:?NEON_PROJECT_ID is not set}"
 ```
 
 
 ## Fork Database
 
 ```bash
-export GHOST_FORK_JSON=$(ghost fork "$GHOST_SOURCE_DB_ID" --name "$GHOST_FORK_NAME" --wait --json)
-export GHOST_FORK_DB_ID=$(printf '%s' "$GHOST_FORK_JSON" | jq -r 'if type == "array" then .[0] else . end | .id // .database.id // empty')
-
-if [ -z "$GHOST_FORK_DB_ID" ]; then
-  echo "Could not read fork database ID from Ghost response:"
-  printf '%s\n' "$GHOST_FORK_JSON"
+if ! neonctl branches create --project-id "$NEON_PROJECT_ID" --name "$FORK_NAME"; then
+  echo "Failed to create Neon branch: $FORK_NAME"
   exit 1
 fi
-
-printf '%s\n' "$GHOST_FORK_JSON" | jq .
 ```
 
 
 ## Save Demo State
 
 ```bash
-{
-  printf 'export GHOST_SOURCE_NAME=%q\n' "$GHOST_SOURCE_NAME"
-  printf 'export GHOST_SOURCE_DB_ID=%q\n' "$GHOST_SOURCE_DB_ID"
-  printf 'export GHOST_FORK_NAME=%q\n' "$GHOST_FORK_NAME"
-  printf 'export GHOST_FORK_DB_ID=%q\n' "$GHOST_FORK_DB_ID"
-  printf 'export GHOST_FORK_CREATED_AT=%q\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-} > "$DEMO_STATE_FILE"
+printf 'export FORK_NAME=%q\n' "$FORK_NAME" > "$DEMO_STATE_FILE"
 
 echo "Saved fork state to $DEMO_STATE_FILE"
 ```
@@ -90,8 +64,13 @@ echo "Saved fork state to $DEMO_STATE_FILE"
 ## Verify Fork Is Queryable
 
 ```bash
-export SOURCE_PG_HOST=$(ghost connect "$GHOST_SOURCE_DB_ID")
-export FORK_PG_HOST=$(ghost connect "$GHOST_FORK_DB_ID")
+export SOURCE_PG_HOST="$DATABASE_URL"
+export FORK_PG_HOST=$(neonctl connection-string "$FORK_NAME" --project-id "$NEON_PROJECT_ID")
+
+if [ -z "$FORK_PG_HOST" ] || [ "$FORK_PG_HOST" = "$SOURCE_PG_HOST" ]; then
+  echo "Refusing to verify: fork connection string is missing or matches the source database"
+  exit 1
+fi
 
 echo "Source database tables:"
 psql "$SOURCE_PG_HOST" -c "

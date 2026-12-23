@@ -13,22 +13,12 @@ jobs:
   hacker-news:
     runs-on: ubuntu-latest
     env:
-      GHOST_API_KEY: ${{ secrets.GHOST_API_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GHOST_NAME: "remember-me"
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Install Ghost CLI
-        run: |
-          curl -fsSL https://install.ghost.build | sh
-          echo "$HOME/bin" >> "$GITHUB_PATH"
-
-      - name: Ghost List
-        run: |
-          ghost list | grep "$GHOST_NAME"
 
       - name: Install wb
         run: |

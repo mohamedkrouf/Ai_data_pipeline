@@ -1,6 +1,6 @@
 # My Remember Me - Personal Data Pipeline
 
-This project collects personal data from various sources and loads it into a Ghost Postgres database.
+This project collects personal data from various sources and loads it into a Neon Postgres database.
 
 ## Data Sources
 
@@ -17,8 +17,8 @@ This project collects personal data from various sources and loads it into a Gho
 # install gh cli
 brew install gh
 
-# ghost
-curl -fsSL https://install.ghost.build | sh
+# neon cli (neonctl)
+npm i -g neonctl
 
 # psql client
 # uncomment to install
@@ -32,10 +32,14 @@ curl -fsSL https://get.workbooks.dev | sh
 ```
 
 
-### Create Ghost Database
+### Create Neon Database
 ```bash
-ghost login
-ghost create --name remember-me
+neonctl auth
+neonctl projects create --name remember-me
+
+# set these in your shell (use the project id from the output above)
+export NEON_PROJECT_ID="<your-neon-project-id>"
+export DATABASE_URL="$(neonctl connection-string --project-id "$NEON_PROJECT_ID")"
 ```
 
 ### Login to GitHub
@@ -57,18 +61,16 @@ wb run runbooks/1-github.md
 
 ### Verify the data
 ```bash 
-export DB_ID=$(ghost list --json | jq -r --arg name "remember-me" '.[] | select(.name == $name) | .id')
-export PG_HOST=$(ghost connect $DB_ID)
-psql $PG_HOST -c "SELECT name, stargazers_count FROM github_top_repos ORDER BY stargazers_count DESC LIMIT 10;"
+psql "$DATABASE_URL" -c "SELECT name, stargazers_count FROM github_top_repos ORDER BY stargazers_count DESC LIMIT 10;"
 ```
 
-## Ghost Fork Demo
+## Neon Fork Demo
 
-Use these runbooks to show how an agent can make a destructive Postgres mistake against a forked Ghost database while the source `remember-me` database stays intact.
+Use these runbooks to show how an agent can make a destructive Postgres mistake against a forked Neon database while the source `remember-me` database stays intact.
 
 ```bash
 wb demo/1-fork-db.md
 wb demo/2-ai-deletes-postgres.md
 ```
 
-The first runbook forks `remember-me` and stores the source/fork database IDs in `demo/.ghost-fork.env`. The second runbook uses the fork's Postgres connection string, drops the fork's public tables, and then prints exact row counts from both the fork and the source database.
+The first runbook creates a Neon branch of `remember-me` and stores the branch name in `demo/.ghost-fork.env`. The second runbook uses the branch's Postgres connection string, drops the branch's public tables, and then prints exact row counts from both the branch and the source database.
