@@ -99,7 +99,7 @@ jq -r '
 ## Verify CSV
 
 ```bash
-head "$TOP_REPOS_CSV"
+wc -l "$TOP_REPOS_CSV"
 ```
 
 

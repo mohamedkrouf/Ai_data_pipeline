@@ -233,10 +233,10 @@ jq -r '
 ## Verify CSVs
 
 ```bash
-head "$STARS_CSV"
-head "$REPOS_CSV"
-head "$TOP_REPOS_CSV"
-head "$TRENDING_CSV"
+wc -l "$STARS_CSV"
+wc -l "$REPOS_CSV"
+wc -l "$TOP_REPOS_CSV"
+wc -l "$TRENDING_CSV"
 ```
 
 

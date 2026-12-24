@@ -23,6 +23,7 @@ jobs:
       - name: Install wb
         run: |
           curl -fsSL https://get.workbooks.dev | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Install system dependencies
         run: |
