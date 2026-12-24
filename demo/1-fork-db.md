@@ -45,7 +45,7 @@ done
 ## Fork Database
 
 ```bash
-if ! neonctl branches create --project-id "$NEON_PROJECT_ID" --name "$FORK_NAME"; then
+if ! neonctl branches create --project-id "$NEON_PROJECT_ID" --name "$FORK_NAME" --no-secrets; then
   echo "Failed to create Neon branch: $FORK_NAME"
   exit 1
 fi
@@ -65,7 +65,7 @@ echo "Saved fork state to $DEMO_STATE_FILE"
 
 ```bash
 export SOURCE_PG_HOST="$DATABASE_URL"
-export FORK_PG_HOST=$(neonctl connection-string "$FORK_NAME" --project-id "$NEON_PROJECT_ID")
+export FORK_PG_HOST="$(neonctl connection-string "$FORK_NAME" --project-id "$NEON_PROJECT_ID")"
 
 if [ -z "$FORK_PG_HOST" ] || [ "$FORK_PG_HOST" = "$SOURCE_PG_HOST" ]; then
   echo "Refusing to verify: fork connection string is missing or matches the source database"
