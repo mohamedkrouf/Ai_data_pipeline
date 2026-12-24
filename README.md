@@ -1,79 +1,186 @@
 # AI Data Pipeline
 
-A personal data pipeline that gathers the things I follow into one Postgres database, where AI agents can query them.
+A personal data pipeline that collects information from multiple sources, processes it, and centralizes it in PostgreSQL — making it accessible to AI agents through MCP.
 
-My GitHub stars, bookmarks and reading sources live in different places. This project brings them together, so an agent can search saved, structured data instead of fetching and reading web pages again for every question. That means less repeated work and fewer tokens.
+**The goal:** Reduce unnecessary token consumption and repeated data retrieval by giving AI agents access to structured, pre-collected information instead of repeatedly fetching and processing raw data.
 
-## Features
+## Why This Project?
 
-- **Several sources, one database:** GitHub repositories, Chrome bookmarks and Hacker News stories.
-- **Runnable documentation:** each collector is a Markdown file that explains its steps and contains the code that runs them.
-- **Cloud automation:** GitHub Actions can collect data without my computer being on.
-- **Plain-language queries:** agents reach the database through Neon MCP.
-- **Safe experiments:** database branches give an agent a separate copy to work on.
+AI agents can waste significant tokens repeatedly browsing websites, retrieving the same information, and processing large amounts of raw data.
+
+This pipeline addresses that problem by:
+
+- **Centralizing information:** Collect data from multiple sources into one database.
+- **Reducing redundant retrieval:** Reuse previously collected information instead of repeatedly fetching it.
+- **Improving context efficiency:** Let agents query relevant structured records rather than consume entire raw datasets.
+- **Enabling reusable workflows:** Keep data collection separate from AI-powered retrieval.
+
+The result is a more efficient foundation for building data-aware AI agents.
 
 ## Architecture
 
 ```mermaid
-flowchart LR
-    A[GitHub] --> R[Runbooks]
-    B[Hacker News] --> R
-    C[Chrome bookmarks] --> R
-    R --> D[(Neon Postgres)]
-    D --> M[Neon MCP]
-    M --> E[AI agent]
+flowchart TD
+    A[GitHub] --> E[Data Collection]
+    B[Chrome Bookmarks] --> E
+    C[Hacker News] --> E
+    E --> F[Processing & Transformation]
+    F --> G[(Neon PostgreSQL)]
+    G --> H[Neon MCP]
+    H --> I[AI Agent]
 ```
 
-A runbook downloads or reads the source data, converts it to CSV, loads it into Postgres, removes duplicates and checks the result.
+## Key Features
 
-## Built with
+- **Multi-source ingestion** — GitHub, Chrome bookmarks, and Hacker News.
+- **Centralized storage** — Structured data in Neon PostgreSQL.
+- **Token efficiency** — Reduce repeated retrieval and processing of information.
+- **Workflow automation** — GitHub Actions for selected pipeline tasks.
+- **AI accessibility** — Query stored information through Neon MCP.
+- **Database isolation** — Experiment with database branches without affecting the original database.
 
-Bash, jq, Python, PostgreSQL on [Neon](https://neon.com), GitHub CLI, GitHub Actions, [Workbooks](https://workbooks.dev) and the Model Context Protocol.
+## Data Sources
 
-## Data collected
-
-| Source | What is saved | Tables |
+| Source | Collected data | Method |
 |---|---|---|
-| My GitHub account | Starred and owned repositories | `github_stars`, `github_repos` |
-| GitHub search | Most-starred and recently trending repositories | `github_top_repos`, `github_trending_recent` |
-| Chrome | Bookmarks from a manual export | `google_bookmarks` |
-| Hacker News | Current top stories | `hacker_news_top_stories` |
+| GitHub | Starred and owned repositories | GitHub CLI / API |
+| GitHub Discovery | Popular and trending repositories | Runbook |
+| Chrome | Exported bookmarks | HTML export |
+| Hacker News | Top stories | Runbook |
 
-## Getting started
+## Pipeline Workflow
 
-**Requirements:** a Neon account, `psql`, `jq`, `curl`, Python, Node.js and the GitHub CLI.
+```mermaid
+flowchart LR
+    A[Source] --> B[Extract]
+    B --> C[Transform]
+    C --> D[Load]
+    D --> E[(PostgreSQL)]
+    E --> F[Verify]
+```
+
+## Automation
+
+```mermaid
+flowchart TD
+    A[GitHub Actions] --> B{Workflow}
+    B --> C[GitHub Sync]
+    B --> D[Top Repositories]
+    B --> E[Hacker News]
+    C --> F[(Neon PostgreSQL)]
+    D --> F
+    E --> F
+```
+
+| Workflow | Trigger |
+|---|---|
+| GitHub Sync | Manual |
+| Weekly Top Repositories | Mondays, 06:00 UTC / manual |
+| Hacker News | Manual |
+
+*The Hacker News cron schedule is currently commented out.*
+
+## AI Agent Integration
+
+Neon MCP exposes the database to compatible AI clients, allowing agents to retrieve and query stored information.
+
+```mermaid
+flowchart LR
+    A[User] --> B[AI Agent]
+    B --> C[Neon MCP]
+    C --> D[(Neon PostgreSQL)]
+    D --> C
+    C --> B
+    B --> A
+```
+
+This project uses Neon MCP for database access; it does not implement a custom MCP server.
+
+## Database Branching
+
+Neon's branching capability provides isolated database environments for experimentation. The included demonstration explores destructive database operations on a separate branch while preserving the original database.
+
+## Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| Bash | Pipeline scripting |
+| Python | Data processing |
+| jq | JSON processing |
+| PostgreSQL | Relational storage |
+| Neon | Hosted PostgreSQL and branching |
+| GitHub CLI | GitHub interaction |
+| GitHub Actions | Workflow automation |
+| Workbooks | Runbook execution |
+| MCP | AI-to-database integration |
+
+## Project Structure
+
+```text
+.
+├── .github/
+│   └── workflows/
+├── runbooks/
+│   ├── 1-github.md
+│   ├── 2-google-bookmarks.md
+│   ├── 3-top-repos.md
+│   └── 4-hacker-news.md
+├── demo/
+│   ├── 1-fork-db.md
+│   └── 2-ai-deletes-postgres.md
+├── raw/
+│   └── chrome/
+├── .gitignore
+└── README.md
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Git
+- GitHub CLI
+- Neon account and `neonctl`
+- Workbooks
+- PostgreSQL client tools
+- Python and `jq`
+
+### 1. Clone the repository
 
 ```bash
-npm install -g neonctl
-neonctl auth
+git clone https://github.com/mohamedkrouf/Ai_data_pipeline.git
+cd Ai_data_pipeline
+```
+
+### 2. Authenticate
+
+```bash
 gh auth login
-neonctl projects create --name Ai_data_pipeline
+neonctl auth
 ```
 
-Add a `.env` file in the project root. Git ignores it.
+### 3. Configure the database
 
-```bash
-export NEON_PROJECT_ID='your-project-id'
-export DATABASE_URL='your-connection-string'
+Create a Neon project and configure:
+
+```env
+NEON_PROJECT_ID=your_project_id
+DATABASE_URL=your_database_url
 ```
 
-## Usage
+Keep credentials in your local `.env` file. Never commit secrets.
 
-On Linux or macOS:
+### 4. Run a pipeline
 
 ```bash
-source .env
 wb run runbooks/4-hacker-news.md --bail
 ```
 
-| Runbook | Purpose |
-|---|---|
-| `1-github.md` | Sync GitHub repositories |
-| `2-google-bookmarks.md` | Import Chrome bookmarks (export them to `raw/chrome/` first) |
-| `3-top-repos.md` | Collect popular repositories from the past week |
-| `4-hacker-news.md` | Collect Hacker News top stories |
+Other collection workflows are available in `runbooks/`.
 
-**Windows:** Workbooks does not run natively. Run the Bash blocks in order in one Git Bash window, or ask a coding agent to do it, after running:
+### Windows Compatibility
+
+Some runbooks require a Unix-like shell. On Windows, use Git Bash:
 
 ```bash
 source .env
@@ -81,57 +188,11 @@ unalias psql 2>/dev/null
 export PGCLIENTENCODING=UTF8
 ```
 
-## Automation
-
-| Workflow | Trigger | Secrets |
-|---|---|---|
-| Daily Hacker News | Manual | `DATABASE_URL` |
-| My GitHub Sync | Manual | `DATABASE_URL`, `GH_PERSONAL_ACCESS_TOKEN` |
-| Weekly Top Repos | Mondays at 06:00 UTC, or manual | `DATABASE_URL` |
-
-Secrets are set under **Settings → Secrets and variables → Actions**. The GitHub token is fine-grained, with read-only metadata and starring permissions.
-
-## Querying with an AI agent
-
-For OpenCode, add the Neon server to `~/.config/opencode/opencode.json`:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "neon": {
-      "type": "remote",
-      "url": "https://mcp.neon.tech/mcp?readonly=true&projectId=YOUR-PROJECT-ID",
-      "enabled": true
-    }
-  }
-}
-```
-
-Run `opencode mcp auth neon`, then ask questions such as:
-
-- Which repositories have I starred that use Python?
-- What did I bookmark about databases?
-- What are today's highest-scoring Hacker News stories?
-
-## Database branching
-
-The `demo/` folder shows how to let an agent make destructive changes without risking the original data:
-
-1. `1-fork-db.md` creates a copy of the database as a Neon branch.
-2. `2-ai-deletes-postgres.md` drops every table on that branch, then confirms the original is intact.
-
 ## Security
 
-- Credentials stay in `.env` locally and in GitHub Secrets for workflows.
-- The MCP connection above is read-only. This does not restrict what an agent can do in a terminal.
-- Exported bookmarks are ignored by Git.
+- Store credentials in environment variables.
+- Configure GitHub Actions secrets.
+- Use appropriately scoped GitHub tokens.
+- Avoid committing exported personal data or sensitive files.
+- Treat database permissions and MCP access as separate security boundaries.
 
-## Project structure
-
-```
-.github/workflows/   automated jobs
-runbooks/            data collectors
-demo/                database branching demo
-raw/                 exported and downloaded data
-```
