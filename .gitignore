@@ -6,3 +6,12 @@ raw/github/*.json
 raw/hacker-news/*.json
 raw/hacker-news/*.ndjson
 demo/.ghost-fork.env
+.env
+raw/chrome/bookmarks_12_23_26.html
+raw/chrome/bookmarks.csv
+.neon
+raw/github/*.csv
+raw/github/*.json
+raw/hacker-news/*.csv
+raw/hacker-news/*.json
+raw/hacker-news/*.ndjson

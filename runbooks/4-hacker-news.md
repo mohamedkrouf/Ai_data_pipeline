@@ -12,15 +12,13 @@ Collect top Hacker News stories from the official Firebase API, normalize to CSV
 
 ### Location Config
 ```bash
-export CWD="$(pwd)"
-export PARENT="$(dirname "$CWD")"
-cd "$PARENT"
+cd "$(git rev-parse --show-toplevel)"
 ```
 
 ### Data Config
 ```bash
 export RAW_DIR="raw/hacker-news"
-export TMP_DIR="/tmp/delacruz-hacker-news"
+export TMP_DIR="$RAW_DIR"
 
 export HN_API_BASE="https://hacker-news.firebaseio.com/v0"
 export HN_LIMIT="100"
@@ -57,7 +55,7 @@ curl -fsSL "$HN_API_BASE/topstories.json" > "$HN_IDS_JSON"
 ```bash
 : > "$HN_ITEMS_NDJSON"
 
-jq -r ".[:$HN_LIMIT][]" "$HN_IDS_JSON" | while read -r HN_ID; do
+jq -r ".[:$HN_LIMIT][]" "$HN_IDS_JSON" | tr -d '\r' | while read -r HN_ID; do
   curl -fsSL "$HN_API_BASE/item/$HN_ID.json"
   echo
 done > "$HN_ITEMS_NDJSON"

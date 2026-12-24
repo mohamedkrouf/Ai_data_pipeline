@@ -60,7 +60,7 @@ fi
 ## Parse the export
 
 ```bash
-uv run "$GIST_PATH" \
+python "$GIST_PATH" \
     "$BOOKMARK_PATH" \
     "$CSV_PATH"
 ```
@@ -93,8 +93,9 @@ ALTER TABLE $TABLE_NAME ADD COLUMN IF NOT EXISTS db_added_at TIMESTAMPTZ DEFAULT
 ```
 
 ```bash
+CSV_PATH_WIN="$(cygpath -m "$CSV_PATH")"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<PSQL
-\copy $TABLE_NAME (folder_path, title, url, add_date) FROM '$CSV_PATH' WITH (FORMAT csv, HEADER true)
+\copy $TABLE_NAME (folder_path, title, url, add_date) FROM '$CSV_PATH_WIN' WITH (FORMAT csv, HEADER true, NULL 'NULL_SENTINEL_xyz')
 PSQL
 ```
 
